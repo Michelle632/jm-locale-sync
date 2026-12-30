@@ -19,3 +19,26 @@ test('entry limit is bounded',()=>assert.throws(()=>parseCatalog(JSON.stringify(
 test('report excludes translation values',()=>assert.ok(!JSON.stringify(compare({a:'SENSITIVE_VALUE'},{a:'private'})).includes('SENSITIVE_VALUE')));
 test('CLI example returns correct results and CI status',()=>{const p=spawnSync(process.execPath,['cli.mjs','examples/en.json','examples/ar.json','--json','--fail-on-findings'],{encoding:'utf8'});assert.equal(p.status,1);const r=JSON.parse(p.stdout);assert.equal(r.sourceKeys,6);assert.equal(r.matched,3);assert.equal(r.findings.length,4);});
 test('CLI input error returns 2',()=>assert.equal(spawnSync(process.execPath,['cli.mjs','does-not-exist.json','examples/ar.json']).status,2));
+const source={files:{
+  zero:'No files',one:'One file',two:'Two files',
+  few:'{count} files in Drive X for {user}',many:'{count} files',other:'{count} files'
+}};
+const arabic={files:{
+  zero:'لا ملفات',one:'ملف واحد',two:'ملفان',
+  few:'لدى {user} عدد {count} ملفات في Drive X',many:'{count} ملفًا',other:'{count} ملف'
+}};
+test('Arabic plural keys match with reordered placeholders in mixed-direction text',()=>{
+  const r=compare(source,arabic);
+  assert.equal(r.matched,6);
+  assert.deepEqual(r.findings,[]);
+});
+test('missing Arabic plural form and renamed placeholder have separate paths',()=>{
+  const {two,...files}=arabic.files;
+  files.few=files.few.replace('{user}','{owner}');
+  const r=compare(source,{files});
+  assert.equal(r.matched,4);
+  assert.deepEqual(r.findings,[
+    {kind:'missing',key:'/files/two'},
+    {kind:'placeholder',key:'/files/few',missing:['{user}'],extra:['{owner}']}
+  ]);
+});
