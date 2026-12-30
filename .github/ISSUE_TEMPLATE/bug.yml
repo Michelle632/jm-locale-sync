@@ -1,0 +1,15 @@
+name: Bug report
+description: Report a reproducible issue with synthetic data
+title: "Bug: "
+body:
+  - type: textarea
+    attributes:
+      label: What did you expect and what happened?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Minimal fabricated JSON catalogs and steps
+      description: Never include customer data or secrets.
+    validations:
+      required: true
